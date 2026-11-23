@@ -20,7 +20,7 @@ const uiFiles = [
 ];
 const eozillaLicense = licensePath
   ? resolve(licensePath)
-  : resolve(appDir, "../../eozilla/eozilla-app/LICENSE");
+: resolve(appDir, "../../eozilla-app/LICENSE");
 const sources = [
   ...uiFiles.map((name) => [join(buildDir, name), name]),
   [join(appDir, "config.json"), "config.json"],
