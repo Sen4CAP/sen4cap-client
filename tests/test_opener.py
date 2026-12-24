@@ -1,3 +1,4 @@
+import httpx
 import pytest
 import xarray as xr
 from cuiman.api.opener import JobResultOpenContext, JobResultOpenerRegistry
@@ -108,6 +109,9 @@ def mock_opener_io(monkeypatch):
     fetched_urls = []
 
     class MockResponse:
+        def raise_for_status(self):
+            return self
+
         def json(self):
             return stac_item_example
 
@@ -198,3 +202,44 @@ async def test_job_results_opener_in_action(monkeypatch):
     assert data is expected_data
     assert fetched_urls == [expected_stac_url()]
     assert opened_urls == [expected_s3_url("SNDVI")]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("asset_name", ["SNDVI_TYPO", "thumbnail"])
+async def test_job_results_opener_unusable_asset(monkeypatch, asset_name):
+    _, _, opened_urls = mock_opener_io(monkeypatch)
+
+    ctx = JobResultOpenContext(
+        Sen4CAPConfig(auth={"auth_type": "none"}),
+        "632",
+        job_results_example,
+        options=dict(asset_name=asset_name),
+    )
+    with pytest.raises(
+        ValueError,
+        match=f"Asset '{asset_name}' not found or has no S3 link. "
+        "Available assets: SNDVI, metadata, MMONODFLG",
+    ):
+        await Sen4CAPJobResultsOpener().open_job_result(ctx)
+    assert opened_urls == []
+
+
+@pytest.mark.asyncio
+async def test_job_results_opener_stac_item_request_fails(monkeypatch):
+    def get(self, url):
+        return httpx.Response(
+            404,
+            json={"code": "NotFoundError"},
+            request=httpx.Request("GET", url),
+        )
+
+    monkeypatch.setattr("sen4cap_client.opener.httpx.Client.get", get)
+
+    ctx = JobResultOpenContext(
+        Sen4CAPConfig(auth={"auth_type": "none"}),
+        "632",
+        job_results_example,
+        options=dict(asset_name="SNDVI"),
+    )
+    with pytest.raises(httpx.HTTPStatusError, match="404 Not Found"):
+        await Sen4CAPJobResultsOpener().open_job_result(ctx)
