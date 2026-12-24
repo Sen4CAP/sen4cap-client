@@ -66,6 +66,7 @@ If results contain several outputs, pass `output_name` to select one.
 The Sen4CAP opener requires a result link to a STAC item with
 `/collections/…/items/…` in its URL and an `asset_name` option. The selected asset
 must have `alternate.s3.href`; it is opened with `rioxarray.open_rasterio()`.
+If it does not, the error message lists the assets that can be opened.
 For the single-raster NDVI example this returns an `xarray.DataArray`. The STAC
 and raster URLs must be accessible independently: this opener does not forward
 the processing API's authentication headers. Other output formats may be handled

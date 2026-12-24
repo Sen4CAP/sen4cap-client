@@ -40,11 +40,21 @@ class Sen4CAPJobResultsOpener(JobResultOpener):
         # to the actual data – in this case a TIFF file.
         with httpx.Client() as httpx_client:
             response = httpx_client.get(stac_url)
+            response.raise_for_status()
             stac_json = response.json()
             stac_item = pystac.Item.from_dict(stac_json)
 
-        stac_asset = stac_item.assets[asset_name]
-        s3_url = stac_asset.extra_fields["alternate"]["s3"]["href"]
+        s3_urls = {
+            name: asset.extra_fields["alternate"]["s3"]["href"]
+            for name, asset in stac_item.assets.items()
+            if "s3" in asset.extra_fields.get("alternate", {})
+        }
+        if asset_name not in s3_urls:
+            raise ValueError(
+                f"Asset {asset_name!r} not found or has no S3 link. "
+                f"Available assets: {', '.join(s3_urls) or 'none'}"
+            )
+        s3_url = s3_urls[asset_name]
 
         # Now we can use rasterio and xarray to open the output data file
         return rio.open_rasterio(s3_url)

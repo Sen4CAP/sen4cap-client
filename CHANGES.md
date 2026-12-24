@@ -1,5 +1,9 @@
 ## Changes in version 0.3.1 (under development)
 
+- Opening a job result now fails with a clear error message if the STAC item
+  cannot be fetched, or if the requested asset does not exist or has no
+  S3 link. (#46)
+
 ## Changes in version 0.3.0
 
 - Updated to use 0.4.x release of eozilla; minor modifications to ensure
